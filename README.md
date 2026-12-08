@@ -67,8 +67,8 @@ api-automation/
 
 1. Clone this repository and enter the project directory:
    ```bash
-   git clone <your-api-automation-repo-url>
-   cd api-automation
+   git clone https://github.com/Bertonare/api-automation-test.git
+   cd api-automation-test
    ```
 
 2. **Run the Full Suite** (`CucumberApiTestRunner`):
