@@ -9,6 +9,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.restassured.http.ContentType;
+import io.restassured.path.json.config.JsonPathConfig;
 import io.restassured.response.Response;
 
 import java.math.BigDecimal;
@@ -132,21 +133,28 @@ public class FakerApiSteps {
 
     @And("every product should have net_price between {double} and {double}, taxes {int}, and an accurate gross price")
     public void verifyProductPricingMath(double minPrice, double maxPrice, int expectedTaxes) {
-        List<Map<String, Object>> products = context.getCurrentResponse().jsonPath().getList("data");
+        List<Map<String, Object>> products = context.getCurrentResponse().jsonPath()
+                .using(JsonPathConfig.jsonPathConfig().numberReturnType(JsonPathConfig.NumberReturnType.BIG_DECIMAL))
+                .getList("data");
         assertThat(products).isNotEmpty();
 
+        BigDecimal min = BigDecimal.valueOf(minPrice);
+        BigDecimal max = BigDecimal.valueOf(maxPrice);
+        BigDecimal expectedTaxRate = BigDecimal.valueOf(expectedTaxes);
+
         for (Map<String, Object> product : products) {
-            double netPrice = ((Number) product.get("net_price")).doubleValue();
-            int taxes = ((Number) product.get("taxes")).intValue();
-            double actualGross = ((Number) product.get("price")).doubleValue();
+            BigDecimal netPrice = new BigDecimal(product.get("net_price").toString());
+            BigDecimal taxes = new BigDecimal(product.get("taxes").toString());
+            BigDecimal actualGross = new BigDecimal(product.get("price").toString());
 
-            assertThat(netPrice).isBetween(minPrice, maxPrice);
-            assertThat(taxes).isEqualTo(expectedTaxes);
+            assertThat(netPrice).isBetween(min, max);
+            assertThat(taxes).isEqualByComparingTo(expectedTaxRate);
 
-            double expectedGross = BigDecimal.valueOf(netPrice * (1.0 + taxes / 100.0))
-                    .setScale(2, RoundingMode.HALF_UP)
-                    .doubleValue();
-            assertThat(actualGross).isCloseTo(expectedGross, within(0.01));
+            BigDecimal multiplier = BigDecimal.ONE.add(
+                    taxes.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)
+            );
+            BigDecimal expectedGross = netPrice.multiply(multiplier).setScale(2, RoundingMode.HALF_UP);
+            assertThat(actualGross).isCloseTo(expectedGross, within(new BigDecimal("0.01")));
         }
     }
 

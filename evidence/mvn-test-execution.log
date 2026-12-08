@@ -319,7 +319,7 @@ Scenario Outline: Fetch "users" and verify envelope, JSON schema contract, and S
   And the response envelope should indicate status "OK", code 200, and 5 items     # com.stockbit.qa.api.steps.FakerApiSteps.verifyEnvelope(java.lang.String,int,int)
   And the response locale should be "en_US"                                        # com.stockbit.qa.api.steps.FakerApiSteps.verifyResponseLocale(java.lang.String)
   And the response should match the "users" JSON schema                            # com.stockbit.qa.api.steps.FakerApiSteps.verifyJsonSchema(java.lang.String)
-[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 73.41 s -- in com.stockbit.qa.api.runners.CucumberApiTestRunner
+[INFO] Tests run: 28, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 72.08 s -- in com.stockbit.qa.api.runners.CucumberApiTestRunner
 [INFO] 
 [INFO] Results:
 [INFO] 
@@ -328,6 +328,6 @@ Scenario Outline: Fetch "users" and verify envelope, JSON schema contract, and S
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  01:18 min
-[INFO] Finished at: 2026-12-07T11:56:04+07:00
+[INFO] Total time:  01:16 min
+[INFO] Finished at: 2026-12-08T16:56:50+07:00
 [INFO] ------------------------------------------------------------------------
