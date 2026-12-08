@@ -15,6 +15,7 @@ import io.restassured.response.Response;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -204,5 +205,93 @@ public class FakerApiSteps {
     public void verifyErrorMessage(String expectedMessage) {
         assertThat(context.getCurrentResponse().jsonPath().getString("message"))
                 .isEqualTo(expectedMessage);
+    }
+
+    @Then("the response HTTP status code should be one of {string}")
+    public void verifyHttpStatusOneOf(String allowedStatusesCsv) {
+        List<Integer> allowed = Arrays.stream(allowedStatusesCsv.split(","))
+                .map(String::trim)
+                .map(Integer::parseInt)
+                .toList();
+        assertThat(context.getCurrentResponse().getStatusCode())
+                .as("HTTP status code for %s", context.getLastEndpoint())
+                .isIn(allowed);
+    }
+
+    @And("all returned items should have sequential IDs starting from 1")
+    public void verifySequentialIds() {
+        List<Integer> ids = context.getCurrentResponse().jsonPath().getList("data.id");
+        assertThat(ids).isNotEmpty();
+        for (int i = 0; i < ids.size(); i++) {
+            assertThat(ids.get(i)).isEqualTo(i + 1);
+        }
+    }
+
+    @And("every product should have string category names")
+    public void verifyProductCategoriesAreStrings() {
+        List<List<Object>> categoriesList = context.getCurrentResponse().jsonPath().getList("data.categories");
+        assertThat(categoriesList).isNotEmpty();
+        for (List<Object> categories : categoriesList) {
+            assertThat(categories).isNotEmpty().allSatisfy(item -> {
+                assertThat(item).isInstanceOf(String.class);
+                assertThat((String) item).isNotBlank();
+            });
+        }
+    }
+
+    @And("every text content length should be non-empty and at most {int} characters")
+    public void verifyTextContentLength(int maxChars) {
+        List<String> contents = context.getCurrentResponse().jsonPath().getList("data.content");
+        assertThat(contents).isNotEmpty().allSatisfy(content -> {
+            assertThat(content).isNotBlank();
+            assertThat(content.length()).isLessThanOrEqualTo(maxChars);
+        });
+    }
+
+    @And("every credit card should have a valid 12-to-19 digit number and MM\\/YY expiration")
+    public void verifyCreditCardsFormat() {
+        List<Map<String, Object>> cards = context.getCurrentResponse().jsonPath().getList("data");
+        assertThat(cards).isNotEmpty().allSatisfy(card -> {
+            assertThat(card.get("number").toString()).matches("^[0-9]{12,19}$");
+            assertThat(card.get("expiration").toString()).matches("^(0[1-9]|1[0-2])/\\d{2}$");
+            assertThat(card.get("owner").toString()).isNotBlank();
+        });
+    }
+
+    @And("every place should have valid geographic coordinates within global latitude and longitude bounds")
+    public void verifyPlacesBounds() {
+        List<Map<String, Object>> places = context.getCurrentResponse().jsonPath().getList("data");
+        assertThat(places).isNotEmpty().allSatisfy(place -> {
+            double lat = ((Number) place.get("latitude")).doubleValue();
+            double lon = ((Number) place.get("longitude")).doubleValue();
+            assertThat(lat).isBetween(-90.0, 90.0);
+            assertThat(lon).isBetween(-180.0, 180.0);
+        });
+    }
+
+    @And("each rich custom item should have valid uuid, boolean, date, and country values")
+    public void verifyCustomRichTypes() {
+        List<Map<String, Object>> items = context.getCurrentResponse().jsonPath().getList("data");
+        assertThat(items).isNotEmpty().allSatisfy(item -> {
+            assertThat(item.get("id").toString())
+                    .matches("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+            assertThat(item.get("active")).isInstanceOf(Boolean.class);
+            assertThat(item.get("countryName").toString()).isNotBlank();
+            LocalDate.parse(item.get("created").toString());
+        });
+    }
+
+    @And("each custom item field {string} should be null")
+    public void verifyCustomFieldIsNull(String fieldName) {
+        List<Map<String, Object>> items = context.getCurrentResponse().jsonPath().getList("data");
+        assertThat(items).isNotEmpty().allSatisfy(item ->
+                assertThat(item).containsKey(fieldName).extractingByKey(fieldName).isNull()
+        );
+    }
+
+    @And("each custom item should be an empty array")
+    public void verifyCustomItemsEmpty() {
+        List<List<Object>> items = context.getCurrentResponse().jsonPath().getList("data");
+        assertThat(items).isNotEmpty().allSatisfy(entry -> assertThat(entry).isEmpty());
     }
 }

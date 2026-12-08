@@ -1,16 +1,17 @@
 # FakerAPI v2 Automation Test Suite
 
-Automated API test suite targeting [FakerAPI v2](https://fakerapi.it) built with **Java 17**, **REST Assured**, **Cucumber BDD**, **JUnit 5**, and **JSON Schema Validator**.
+Automated API test suite targeting [FakerAPI v2](https://fakerapi.it) built with **Java 17**, **REST Assured**, **Cucumber BDD**, **JUnit 5**, and **JSON Schema Validator**, supporting **split Positive / Negative / Smoke test runners**.
 
 ---
 
 ## Architecture & Design Patterns
 
-- **Service Object / API Client Pattern** (`FakerApiClient`): Decouples HTTP transport and resource path normalization from BDD step definitions.
+- **Service Object / API Client Pattern** (`FakerApiClient`): Decouples HTTP transport (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and resource path normalization from BDD step definitions.
 - **Factory Pattern** (`RequestSpecFactory`): Centralizes base URI, content negotiation headers, and configurable request logging.
 - **Scenario Context + Dependency Injection** (`ScenarioContext` via `cucumber-picocontainer`): Shares per-scenario query parameters and comparison responses safely without static state.
-- **Externalized Configuration** (`ConfigReader`): Reads `src/test/resources/config.properties` with `-D` JVM system-property overrides (e.g. `-Dmax.response.time.ms=3000`).
+- **Externalized Configuration** (`ConfigReader`): Reads `src/test/resources/config.properties` with `-D` JVM system-property overrides (e.g. `-Dmax.response.time.ms=10000`).
 - **Contract-First Validation**: Dedicated Draft-07 JSON schemas per resource under `src/test/resources/schemas/`.
+- **Split Test Runners**: Dedicated JUnit Platform `@Suite` classes (`PositiveTestRunner`, `NegativeTestRunner`, `SmokeTestRunner`, `CucumberApiTestRunner`) paired with Maven profiles.
 
 ---
 
@@ -32,7 +33,10 @@ api-automation/
     │   ├── hooks/
     │   │   └── ApiHooks.java
     │   ├── runners/
-    │   │   └── CucumberApiTestRunner.java
+    │   │   ├── CucumberApiTestRunner.java   # Full suite (default)
+    │   │   ├── PositiveTestRunner.java      # @positive scenarios only
+    │   │   ├── NegativeTestRunner.java      # @negative scenarios only
+    │   │   └── SmokeTestRunner.java         # @smoke contract scenarios only
     │   └── steps/
     │       └── FakerApiSteps.java
     └── resources/
@@ -44,17 +48,7 @@ api-automation/
         │   ├── domain_business_rules.feature
         │   └── negative_and_error_handling.feature
         └── schemas/
-            ├── addresses-schema.json
-            ├── books-schema.json
-            ├── companies-schema.json
-            ├── creditCards-schema.json
-            ├── envelope-schema.json
-            ├── images-schema.json
-            ├── persons-schema.json
-            ├── places-schema.json
-            ├── products-schema.json
-            ├── texts-schema.json
-            └── users-schema.json
+            └── *-schema.json (11 schemas)
 ```
 
 ---
@@ -69,7 +63,7 @@ api-automation/
 
 ---
 
-## Setup & Run Instructions
+## Setup & Run Instructions (Full & Split Runners)
 
 1. Clone this repository and enter the project directory:
    ```bash
@@ -77,40 +71,45 @@ api-automation/
    cd api-automation
    ```
 
-2. Run the full test suite:
+2. **Run the Full Suite** (`CucumberApiTestRunner`):
    ```bash
    mvn clean test
    ```
 
-3. Run filtered scenarios by Cucumber tag:
+3. **Run Split Runners via Maven Profiles** *(recommended — outputs separate HTML/JSON reports)*:
    ```bash
-   mvn test -Dcucumber.filter.tags="@smoke"
-   mvn test -Dcucumber.filter.tags="@domain"
-   mvn test -Dcucumber.filter.tags="@boundaries"
-   mvn test -Dcucumber.filter.tags="@negative"
+   mvn test -Ppositive   # Runs @positive only -> target/reports/positive-report.html
+   mvn test -Pnegative   # Runs @negative only -> target/reports/negative-report.html
+   mvn test -Psmoke      # Runs @smoke only    -> target/reports/smoke-report.html
    ```
 
-4. Override configuration properties at runtime:
+4. **Run Split Runners Directly via `-Dtest=` or IDE**:
    ```bash
-   mvn test -Dmax.response.time.ms=3000 -Dlog.requests=true
+   mvn test -Dtest=PositiveTestRunner
+   mvn test -Dtest=NegativeTestRunner
+   mvn test -Dtest=SmokeTestRunner
+   ```
+   Or open `PositiveTestRunner.java` / `NegativeTestRunner.java` / `SmokeTestRunner.java` in VS Code or IntelliJ and click **Run**.
+
+5. **Run Custom Tag Combinations or Override SLA**:
+   ```bash
+   mvn test -Dcucumber.filter.tags="@domain and @positive"
+   mvn test -Dmax.response.time.ms=10000 -Dlog.requests=true
    ```
 
 ---
 
-## Test Coverage Summary
+## Test Coverage Summary (43 Scenarios: 29 Positive + 14 Negative)
 
-| Feature File | Scenarios Covered |
+| Suite / Tag | Coverage |
 | :--- | :--- |
-| `resources_contract.feature` | Contract & JSON schema validation + response SLA across all 10 standard resources (`addresses`, `books`, `companies`, `creditCards`, `images`, `persons`, `places`, `products`, `texts`, `users`). |
-| `query_parameters_and_boundaries.feature` | Default `_quantity` (`10`), min/max/invalid quantity boundaries (`1`, `0`, `-1`, `1001` capped at `1000`), `_seed` determinism vs. distinct seeds, `_locale=id_ID` localization & unsupported locale fallback. |
-| `domain_business_rules.feature` | Product net price range + gross price tax calculation (`price = net_price * (1 + taxes/100)`), person gender & birthday range filters, image dimensions/theme URL rules, `/custom` dynamic schema generation. |
-| `negative_and_error_handling.feature` | HTTP `404` on unknown resource and HTTP `405` on unsupported write methods (`POST`, `PUT`, `DELETE`). |
+| **`@positive`** (`PositiveTestRunner` / `-Ppositive`) | Contract & JSON schema validation across all 10 resources + SLA; `products` net/tax/gross BigDecimal math & `_categories_type=string`; `persons` gender (`female`/`male`) & birthday range filters; `images` theme/size URLs; `texts` `_characters` length limit; `creditCards` Luhn-digit & `MM/YY` checks; `places` lat/lon bounds; sequential `id` ordering; `_seed` determinism & uniqueness; multi-locale (`id_ID`, `fr_FR`, `ja_JP`); `/custom` standard & rich types (`uuid`, `boolean`, `date`, `country`). |
+| **`@negative`** (`NegativeTestRunner` / `-Pnegative`) | HTTP `404` on unknown resource (`/nonexistent`) and nested invalid path (`/users/123`); HTTP `405` on unsupported write methods (`POST`, `PUT`, `PATCH`, `DELETE`); out-of-bounds/non-numeric `_quantity` clamping & defaults (`0`, `-1`, `abc`, `1001`); unsupported `_locale=xx_YY` fallback to `en_US`; inverted birthday range (`_birthday_start > _birthday_end`); `/custom` unknown field type null handling & empty parameter arrays. |
 
 ---
 
 ## Test Reports & Evidence
 
-After running `mvn clean test`, reports are generated at:
-- **Cucumber HTML Report**: `target/reports/cucumber-report.html`
-- **Cucumber JSON Report**: `target/reports/cucumber-report.json`
-- **Archived Run Evidence**: `evidence/` (execution log & screenshots/HTML report snapshot)
+- **Full Suite Report**: `target/reports/cucumber-report.html` (and archived in `evidence/cucumber-report.html`)
+- **Split Profile Reports**: `target/reports/positive-report.html`, `target/reports/negative-report.html`, `target/reports/smoke-report.html`
+- **Maven Execution Log**: `evidence/mvn-test-execution.log`

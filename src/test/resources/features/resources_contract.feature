@@ -1,4 +1,4 @@
-@contract @smoke
+@positive @contract @smoke
 Feature: FakerAPI v2 Resource Contracts & Response SLA
 
   Scenario Outline: Fetch "<resource>" and verify envelope, JSON schema contract, and SLA

@@ -27,6 +27,7 @@ public class FakerApiClient {
             case "GET" -> request.when().get(normalizePath(resourcePath));
             case "POST" -> request.when().post(normalizePath(resourcePath));
             case "PUT" -> request.when().put(normalizePath(resourcePath));
+            case "PATCH" -> request.when().patch(normalizePath(resourcePath));
             case "DELETE" -> request.when().delete(normalizePath(resourcePath));
             default -> throw new IllegalArgumentException("Unsupported HTTP method: " + method);
         };
