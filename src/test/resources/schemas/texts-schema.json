@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["status", "code", "locale", "seed", "total", "data"],
+  "properties": {
+    "status": { "type": "string", "enum": ["OK"] },
+    "code": { "type": "integer", "enum": [200] },
+    "locale": { "type": "string" },
+    "seed": { "type": ["string", "null"] },
+    "total": { "type": "integer" },
+    "data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "author", "genre", "content"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "author": { "type": "string", "minLength": 1 },
+          "genre": { "type": "string", "minLength": 1 },
+          "content": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

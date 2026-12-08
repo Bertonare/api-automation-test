@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["status", "code", "locale", "seed", "total", "data"],
+  "properties": {
+    "status": { "type": "string", "enum": ["OK"] },
+    "code": { "type": "integer", "enum": [200] },
+    "locale": { "type": "string", "minLength": 2 },
+    "seed": { "type": ["string", "null"] },
+    "total": { "type": "integer", "minimum": 0 },
+    "data": { "type": "array" }
+  }
+}

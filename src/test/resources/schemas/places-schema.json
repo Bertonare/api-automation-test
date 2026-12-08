@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["status", "code", "locale", "seed", "total", "data"],
+  "properties": {
+    "status": { "type": "string", "enum": ["OK"] },
+    "code": { "type": "integer", "enum": [200] },
+    "locale": { "type": "string" },
+    "seed": { "type": ["string", "null"] },
+    "total": { "type": "integer" },
+    "data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["latitude", "longitude"],
+        "properties": {
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 }
+        }
+      }
+    }
+  }
+}

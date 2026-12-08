@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["status", "code", "locale", "seed", "total", "data"],
+  "properties": {
+    "status": { "type": "string", "enum": ["OK"] },
+    "code": { "type": "integer", "enum": [200] },
+    "locale": { "type": "string" },
+    "seed": { "type": ["string", "null"] },
+    "total": { "type": "integer" },
+    "data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "uuid", "firstname", "lastname", "username", "password", "email", "ip", "macAddress", "website", "image"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 1 },
+          "uuid": { "type": "string", "minLength": 10 },
+          "firstname": { "type": "string", "minLength": 1 },
+          "lastname": { "type": "string", "minLength": 1 },
+          "username": { "type": "string", "minLength": 1 },
+          "password": { "type": "string", "minLength": 1 },
+          "email": { "type": "string", "format": "email" },
+          "ip": { "type": "string", "minLength": 7 },
+          "macAddress": { "type": "string", "minLength": 11 },
+          "website": { "type": "string" },
+          "image": { "type": "string" }
+        }
+      }
+    }
+  }
+}
